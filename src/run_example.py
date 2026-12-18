@@ -101,14 +101,19 @@ if  __name__ == '__main__':
 
         for i in tqdm.tqdm(range(10)):
             # gp = SingleTaskGP(train_X = x_vals, train_Y=y_vals.T, input_transform=Normalize(d=5))
+            # GP fitting and acquisition optimization need double precision
+            # (float32 gives NaN gradients); the objective stays float32.
             gp = SingleTaskGP(
-                train_X=x_vals, train_Y=y_vals.T, input_transform=Normalize(d=2),
+                train_X=x_vals.double(), train_Y=y_vals.T.double(),
+                input_transform=Normalize(d=2),
                 outcome_transform=Standardize(m=1))
             mll = ExactMarginalLogLikelihood(gp.likelihood, gp)
             fit_gpytorch_mll(mll)
-            logEI = qLogExpectedImprovement(model=gp,             best_f=y_vals.max())
+            logEI = qLogExpectedImprovement(model=gp, best_f=y_vals.max().double())
             candidates, acq_value = optimize_acqf(
-                logEI, bounds=bounds.T, q=2, num_restarts=20, raw_samples=40,)
+                logEI, bounds=bounds.T.double(), q=2, num_restarts=20,
+                raw_samples=40)
+            candidates = candidates.float()
             for candidate in candidates:
                 new_y = optimization_function(candidate)
                 x_vals = torch.cat((x_vals, candidate.unsqueeze(0)))
@@ -204,8 +209,8 @@ if  __name__ == '__main__':
 
         # ---- Fit the final GP surrogate ------------------------------------
         gp = SingleTaskGP(
-            train_X=x_vals,
-            train_Y=y_vals.T,
+            train_X=x_vals.double(),
+            train_Y=y_vals.T.double(),
             input_transform=Normalize(d=2),
             outcome_transform=Standardize(m=1))
         mll = ExactMarginalLogLikelihood(gp.likelihood, gp)
@@ -223,7 +228,7 @@ if  __name__ == '__main__':
         # Flattened order: index = i*100 + j  ->  (xgrid[i], ygrid[j])
         grid = torch.stack([Xi.reshape(-1), Yi.reshape(-1)], dim=-1)
         with torch.no_grad():
-            mean = gp.posterior(grid).mean.reshape(100, 100)  # [i_x, j_y]
+            mean = gp.posterior(grid.double()).mean.reshape(100, 100).float()
         Zi = mean.T  # rows = y, columns = x, as contourf expects
 
         # Clip the color range to the best 90% of observed values so outliers
