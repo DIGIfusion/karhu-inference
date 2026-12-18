@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 from eped_tools import run_eped_analysis
 import pickle as pkl
 from botorch.models import SingleTaskGP
-from botorch.models.transforms import Normalize
+from botorch.models.transforms import Normalize, Standardize
 from botorch.fit import fit_gpytorch_mll
 from gpytorch.mlls import ExactMarginalLogLikelihood
 from botorch.acquisition import qLogExpectedImprovement
@@ -102,7 +102,8 @@ if  __name__ == '__main__':
         for i in tqdm.tqdm(range(10)):
             # gp = SingleTaskGP(train_X = x_vals, train_Y=y_vals.T, input_transform=Normalize(d=5))
             gp = SingleTaskGP(
-                train_X=x_vals, train_Y=y_vals.T, input_transform=Normalize(d=2))
+                train_X=x_vals, train_Y=y_vals.T, input_transform=Normalize(d=2),
+                outcome_transform=Standardize(m=1))
             mll = ExactMarginalLogLikelihood(gp.likelihood, gp)
             fit_gpytorch_mll(mll)
             logEI = qLogExpectedImprovement(model=gp,             best_f=y_vals.max())
@@ -205,7 +206,8 @@ if  __name__ == '__main__':
         gp = SingleTaskGP(
             train_X=x_vals,
             train_Y=y_vals.T,
-            input_transform=Normalize(d=2))
+            input_transform=Normalize(d=2),
+            outcome_transform=Standardize(m=1))
         mll = ExactMarginalLogLikelihood(gp.likelihood, gp)
         fit_gpytorch_mll(mll)
 
@@ -224,11 +226,18 @@ if  __name__ == '__main__':
             mean = gp.posterior(grid).mean.reshape(100, 100)  # [i_x, j_y]
         Zi = mean.T  # rows = y, columns = x, as contourf expects
 
+        # Clip the color range to the best 90% of observed values so outliers
+        # don't compress the detail near the optimum.
+        vmin = float(torch.quantile(y_vals.flatten(), 0.1))
+        vmax = float(max(Zi.max(), y_vals.max()))
+        levels = torch.linspace(vmin, vmax, 15).numpy()
+        Zi_clipped = Zi.clamp(min=vmin)
+
         # ---- Plot ----------------------------------------------------------
         fig, ax = plt.subplots()
         cs = ax.contourf(
-            xgrid.numpy(), ygrid.numpy(), Zi.numpy(),
-            levels=14, cmap='jet')
+            xgrid.numpy(), ygrid.numpy(), Zi_clipped.numpy(),
+            levels=levels, cmap='jet', extend='min')
         cbar = fig.colorbar(cs, ax=ax)
         cbar.set_label(r'$-\sum|T_{e,target}-T_{e,pred}|$')
 
