@@ -14,7 +14,7 @@ import os
 from karhu.gmax import load_model, load_model_eq_params
 
 
-if  __name__ == '__main__':
+if __name__ == '__main__':
     experimental_data = '/dataset/project_2020669/JET_pdb/utils/lorenzo_fits.pkl'
     karhu_model_dir = '/scratch/project_2009007/ambrunc/dev_karhu/karhu/models/model_20261209_104855_jpdb'
     eq_model_dir = '/scratch/project_2009007/ambrunc/dev_karhu/karhu/models/model_20261209_114349_jpdb'
@@ -29,19 +29,26 @@ if  __name__ == '__main__':
     x0 = torch.linspace(0.9, 1.0, 64)
     with open(experimental_data, 'rb') as fid1:
         data1 = pkl.load(fid1)
-    # bounds = torch.tensor([[0.04, 0.15], [1.0, 1.2], [1.0, 10000.0], [1.0, 1.5], [1.0, 1.5]])
-    # bounds = torch.tensor([[0.04, 0.15], [0.2, 1.2]])
-    bounds = torch.tensor([[0.5, 8.0], [0.8, 1.2]], dtype=torch.float32)
 
-    ninitial = 10
+    # Standard EPED assumption setup
+    bounds = torch.tensor([[0.04, 0.15], [0.2, 1.2]], dtype=torch.float32)
+    dengrad = 1
 
+    # Added density term
+    # bounds = torch.tensor([[0.5, 8.0], [0.8, 1.2]], dtype=torch.float32)
+    # dengrad = 2
+
+    n_initial_points = 10
+    n_gp_iterations = 10
+
+    print(f"Number of entries: {len(data1)}")
     for key in data1.keys():
         print(key)
         # Start every case from empty histories (shapes match the stored format:
         # x_vals is (n, 2), y_vals is (1, n)).
         x_vals = torch.empty(0, 2, dtype=torch.float32)
         y_vals = torch.empty(1, 0, dtype=torch.float32)
-        result_path = os.path.join(key, 'resultdictionary_den.pkl')
+        result_path = os.path.join("data", key, 'resultdictionary_den.pkl')
         if os.path.exists(result_path):
             with open(result_path, 'rb') as fid:
                 data2 = pkl.load(fid)
@@ -61,15 +68,15 @@ if  __name__ == '__main__':
             #             continue
         # else:
         #     print(f"Missing existing resultdictionary.pkl for ({key})")    
-        os.makedirs(key, exist_ok=True)
+        os.makedirs(os.path.join("data", key), exist_ok=True)
         casedict = data1[key]
 
         def optimization_function(x):
             wconst = x[0]
             stability_fraction = x[1]
-            #            slope_c = x[2]
-            #           slope_exp1 =x[3]
-            #            slope_exp2 = x[4]
+            # slope_c = x[2]
+            # slope_exp1 =x[3]
+            # slope_exp2 = x[4]
             slope_c = torch.tensor(2000)
             # slope_c = torch.tensor(0)
             slope_exp1 = torch.tensor(1.0)
@@ -80,17 +87,17 @@ if  __name__ == '__main__':
                 eq_scaling_params, wconst=wconst,
                 stability_fraction=stability_fraction,
                 slope_c=slope_c, slope_exp1=slope_exp1,
-                slope_exp2=slope_exp2, dengrad=2)
+                slope_exp2=slope_exp2, dengrad=dengrad)
             summary = -torch.sum(
                 torch.abs(outputdict['te_target'] - outputdict['te_pred']))
             return summary.to(torch.float32)
-        # initial = torch.rand(ninitial,5)*(bounds[:,1] - bounds[:,0]) + bounds[:,0]
+        # initial = torch.rand(n_initial_points,5)*(bounds[:,1] - bounds[:,0]) + bounds[:,0]
         initial = torch.rand(
-            ninitial, 2, dtype=torch.float32)*(bounds[:, 1] - bounds[:, 0]) + bounds[:, 0]
-        y_in = torch.zeros(ninitial, dtype=torch.float32)
+            n_initial_points, 2, dtype=torch.float32)*(bounds[:, 1] - bounds[:, 0]) + bounds[:, 0]
+        y_in = torch.zeros(n_initial_points, dtype=torch.float32)
         # results = []
         # with Pool(processes=6) as pool:
-        for i in range(ninitial):
+        for i in range(n_initial_points):
             y_in[i] = optimization_function(initial[i, :])
 
         y_vals1 = y_in.unsqueeze(0)
@@ -99,7 +106,7 @@ if  __name__ == '__main__':
         y_vals = torch.cat((y_vals.T, y_vals1.T))
         y_vals = y_vals.T
 
-        for i in tqdm.tqdm(range(10)):
+        for i in tqdm.tqdm(range(n_gp_iterations)):
             # gp = SingleTaskGP(train_X = x_vals, train_Y=y_vals.T, input_transform=Normalize(d=5))
             # GP fitting and acquisition optimization need double precision
             # (float32 gives NaN gradients); the objective stays float32.
@@ -144,7 +151,7 @@ if  __name__ == '__main__':
             casedict, eq_model, karhu_model, eq_scaling_params, wconst=wconst,
             stability_fraction=stability_fraction,
             slope_c=slope_c, slope_exp1=slope_exp1,
-            slope_exp2=slope_exp2, dengrad=2)
+            slope_exp2=slope_exp2, dengrad=dengrad)
         for k in ('te_target', 'te_pred', 'te_ins'):
             t = outputdict[k]
             print(k, t.shape, float(t.min()), float(t.max()))
@@ -165,6 +172,7 @@ if  __name__ == '__main__':
         plt.gca().set_aspect(0.1/ymax)
         plt.savefig(
             os.path.join(
+                "data",
                 key,
                 f'profile_comparison_wconst{float(wconst):.3f}'
                 f'_stabfrac{float(stability_fraction):.3f}.svg'))
@@ -181,7 +189,7 @@ if  __name__ == '__main__':
         Xi, Yi = torch.meshgrid(xgrid, ygrid)
         # x_in = torch.cat((Xi.reshape(10000,1), Yi.reshape(10000,1)),axis=1)
         resultdict = {'x': x_vals, 'y': y_vals}
-        fid = open(key+'/resultdictionary_den.pkl', 'wb')
+        fid = open("data/" + key+'/resultdictionary_den.pkl', 'wb')
         pkl.dump(resultdict, fid)
         fid.close()
         gp = SingleTaskGP(
@@ -202,13 +210,14 @@ if  __name__ == '__main__':
         plt.ylabel('Fraction of ideal MHD boundary')
         plt.savefig(
             os.path.join(
+                "data",
                 key,
                 f'contourf_total_abs_err_{-float(torch.max(y_vals)):.1f}eV.svg'))
         plt.close()
 
         # ---- Save all evaluated points -------------------------------------
         resultdict = {'x': x_vals, 'y': y_vals}
-        with open(os.path.join(key, 'resultdictionary_den.pkl'), 'wb') as fid:
+        with open(os.path.join("data", key, 'resultdictionary_den.pkl'), 'wb') as fid:
             pkl.dump(resultdict, fid)
 
         # ---- Fit the final GP surrogate ------------------------------------
@@ -261,21 +270,6 @@ if  __name__ == '__main__':
         ax.scatter(
             xs[best_idx, 0], xs[best_idx, 1], marker='*', s=150,
             c='w', edgecolors='k', label='best')
-        # Sample whose Te ins profile best matches the Te target
-        ins_err = torch.zeros(len(x_vals))
-        for n_s, xs_n in enumerate(x_vals):
-            out_n = run_eped_analysis(
-                casedict, eq_model, karhu_model, eq_scaling_params,
-                wconst=xs_n[0], stability_fraction=xs_n[1],
-                slope_c=torch.tensor(2000), slope_exp1=torch.tensor(1.0),
-                slope_exp2=torch.tensor(1.0), dengrad=2)
-            ins_err[n_s] = torch.sum(
-                torch.abs(out_n['te_target'] - out_n['te_ins']))
-        ins_idx = int(torch.argmin(ins_err))
-        ax.scatter(
-            xs[ins_idx, 0], xs[ins_idx, 1], marker='o', s=120,
-            facecolors='none', edgecolors='k', linewidths=2,
-            label='best Te ins')
         ax.legend(loc='upper right')
 
         ax.set_xlim(xmin, xmax)
@@ -286,8 +280,7 @@ if  __name__ == '__main__':
 
         best_val = -y_vals.max().item() / npts
         fig.savefig(
-            os.path.join(key, f'contourf_best_fit_den_{best_val:.1f}.svg'),
+            os.path.join("data", key, f'contourf_best_fit_den_{best_val:.1f}.svg'),
             bbox_inches='tight')
         plt.close(fig)
 
-        break

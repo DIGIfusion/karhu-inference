@@ -22,9 +22,6 @@ if __name__ == '__main__':
         x = x_vals[idx, :]
         wcs.append(x[0])
         stb.append(x[1])
-    
-    print(x_vals)
-    print(y_vals)
 
     plt.plot(stb, wcs, 'bo', markersize=10)
     # plt.ylim(0.04, 0.15)
