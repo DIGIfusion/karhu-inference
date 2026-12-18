@@ -164,8 +164,10 @@ if  __name__ == '__main__':
         plt.xlim(0.9, 1.0)
         plt.gca().set_aspect(0.1/ymax)
         plt.savefig(
-            key+'/profile_comparison_'+str(wconst)
-            + '_' + str(stability_fraction) + '.svg')
+            os.path.join(
+                key,
+                f'profile_comparison_wconst{float(wconst):.3f}'
+                f'_stabfrac{float(stability_fraction):.3f}.svg'))
         plt.close()
 
         # xs = np.array(x_vals)
@@ -199,7 +201,9 @@ if  __name__ == '__main__':
         plt.xlabel('Ballooning critical pedestal multiplier')
         plt.ylabel('Fraction of ideal MHD boundary')
         plt.savefig(
-            key+'/contourf'+'_best_fit_den_'+str(torch.max(y_vals))+'.svg')
+            os.path.join(
+                key,
+                f'contourf_total_abs_err_{-float(torch.max(y_vals)):.1f}eV.svg'))
         plt.close()
 
         # ---- Save all evaluated points -------------------------------------
