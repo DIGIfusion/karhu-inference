@@ -27,11 +27,11 @@ if  __name__ == '__main__':
     print(eq_scaling_params)
 
     x0 = torch.linspace(0.9, 1.0, 64)
-    fid1 = open(experimental_data, 'rb')
-    data1 = pkl.load(fid1)
+    with open(experimental_data, 'rb') as fid1:
+        data1 = pkl.load(fid1)
     # bounds = torch.tensor([[0.04, 0.15], [1.0, 1.2], [1.0, 10000.0], [1.0, 1.5], [1.0, 1.5]])
     # bounds = torch.tensor([[0.04, 0.15], [0.2, 1.2]])
-    bounds = torch.tensor([[0.5, 8.0], [0.8, 1.2]])
+    bounds = torch.tensor([[0.5, 8.0], [0.8, 1.2]], dtype=torch.float32)
 
     ninitial = 10
 
@@ -39,16 +39,16 @@ if  __name__ == '__main__':
         print(key)
         # Start every case from empty histories (shapes match the stored format:
         # x_vals is (n, 2), y_vals is (1, n)).
-        x_vals = torch.empty(0, 2, dtype=torch.float64)
-        y_vals = torch.empty(1, 0, dtype=torch.float64)
+        x_vals = torch.empty(0, 2, dtype=torch.float32)
+        y_vals = torch.empty(1, 0, dtype=torch.float32)
         result_path = os.path.join(key, 'resultdictionary_den.pkl')
         if os.path.exists(result_path):
             with open(result_path, 'rb') as fid:
                 data2 = pkl.load(fid)
 
             # Good samples exist already
-            y_vals = data2['y']
-            x_vals = data2['x']
+            y_vals = data2['y'].to(torch.float32)
+            x_vals = data2['x'].to(torch.float32)
             idx = torch.argmax(y_vals)
             x = x_vals[idx, :]
 
@@ -83,17 +83,18 @@ if  __name__ == '__main__':
                 slope_exp2=slope_exp2, dengrad=2)
             summary = -torch.sum(
                 torch.abs(outputdict['te_target'] - outputdict['te_pred']))
-            return summary
+            return summary.to(torch.float32)
         # initial = torch.rand(ninitial,5)*(bounds[:,1] - bounds[:,0]) + bounds[:,0]
-        initial = torch.rand(ninitial, 2)*(bounds[:, 1] - bounds[:, 0]) + bounds[:, 0]
-        y_in = torch.zeros(ninitial)
+        initial = torch.rand(
+            ninitial, 2, dtype=torch.float32)*(bounds[:, 1] - bounds[:, 0]) + bounds[:, 0]
+        y_in = torch.zeros(ninitial, dtype=torch.float32)
         # results = []
         # with Pool(processes=6) as pool:
         for i in range(ninitial):
             y_in[i] = optimization_function(initial[i, :])
 
-        y_vals1 = y_in.to(torch.float64).unsqueeze(0)
-        x_vals1 = initial.to(torch.float64)
+        y_vals1 = y_in.unsqueeze(0)
+        x_vals1 = initial
         x_vals = torch.cat((x_vals, x_vals1))
         y_vals = torch.cat((y_vals.T, y_vals1.T))
         y_vals = y_vals.T
@@ -112,7 +113,8 @@ if  __name__ == '__main__':
                 x_vals = torch.cat((x_vals, candidate.unsqueeze(0)))
                 y_vals = torch.cat((y_vals.T, new_y.unsqueeze(0).unsqueeze(0)))
                 y_vals = y_vals.T
-            candidates = torch.rand(3, 2)*(bounds[:, 1] - bounds[:, 0]) + bounds[:, 0]
+            candidates = torch.rand(
+                3, 2, dtype=torch.float32)*(bounds[:, 1] - bounds[:, 0]) + bounds[:, 0]
             for candidate in candidates:
                 new_y = optimization_function(candidate)
                 x_vals = torch.cat((x_vals, candidate.unsqueeze(0)))
@@ -211,8 +213,8 @@ if  __name__ == '__main__':
         # Use the full search bounds so every sampled point is visible.
         xmin, xmax = bounds[0].tolist()
         ymin, ymax_b = bounds[1].tolist()
-        xgrid = torch.linspace(xmin, xmax, 100, dtype=torch.float64)
-        ygrid = torch.linspace(ymin, ymax_b, 100, dtype=torch.float64)
+        xgrid = torch.linspace(xmin, xmax, 100, dtype=torch.float32)
+        ygrid = torch.linspace(ymin, ymax_b, 100, dtype=torch.float32)
         Xi, Yi = torch.meshgrid(xgrid, ygrid, indexing='ij')
 
         # One batched call instead of 10,000 single-point calls.
