@@ -13,6 +13,25 @@ import os
 
 from karhu.gmax import load_model, load_model_eq_params
 
+# ---- publication style ----
+plt.rcParams.update({
+    "font.family": "serif",
+    "mathtext.fontset": "cm",
+    "font.size": 10,
+    "axes.labelsize": 11,
+    "xtick.labelsize": 9,
+    "ytick.labelsize": 9,
+    "axes.linewidth": 0.8,
+    "xtick.direction": "in",
+    "ytick.direction": "in",
+    "xtick.top": True,
+    "ytick.right": True,
+    "xtick.minor.visible": True,
+    "ytick.minor.visible": True,
+    "legend.frameon": False,
+    "savefig.dpi": 300,
+})
+
 
 if __name__ == '__main__':
     experimental_data = '/dataset/project_2020669/JET_pdb/utils/lorenzo_fits.pkl'
@@ -61,11 +80,11 @@ if __name__ == '__main__':
 
             # Skip cases whose best wconst is not one of the known values
             # if torch.max(data2['y']) > - 200:
-            # if float(torch.abs(x[0] - 2.0)) > 1e-4:
-            #     if float(torch.abs(x[0] - 6.0)) > 1e-4:
-            #         if float(torch.abs(x[0] - 1.0)) > 1e-4:
-            #             print('Skipping: ', key)
-            #             continue
+            if float(torch.abs(x[0] - 2.0)) > 1e-4:
+                if float(torch.abs(x[0] - 6.0)) > 1e-4:
+                    if float(torch.abs(x[0] - 1.0)) > 1e-4:
+                        print('Skipping: ', key)
+                        continue
         # else:
         #     print(f"Missing existing resultdictionary.pkl for ({key})")    
         os.makedirs(os.path.join("data", key), exist_ok=True)
@@ -159,21 +178,22 @@ if __name__ == '__main__':
         print("Plotting...")
         plt.figure(1)
         delta_ins = outputdict['delta']/float(stability_fraction)
-        plt.plot(x0, outputdict['te_target'], 'k', label="Te target")
+        plt.plot(x0, outputdict['te_target'], 'k', label=r"Target $T_e$")
         plt.plot(
             x0, outputdict['te_pred'], 'r',
-            label=(f"Te predicted\nwidth = {outputdict['delta']:.4f}\n"
-                   f"height = {outputdict['teped']:.0f} eV\n"
-                   f"multiplier = {float(wconst):.3f}"))
+            label=(f"Predicted $T_e$, width = {outputdict['delta']:.4f}, "
+                   f"height = {outputdict['teped']:.0f} eV, "
+                   f"C = {float(wconst):.3f}"))
         plt.plot(
             x0, outputdict['te_ins'], 'r--',
-            label=(f"Te ins\nwidth = {delta_ins:.4f}\n"
-                   f"height = {outputdict['teped_ins']:.0f} eV\n"
-                   f"multiplier = {float(wconst):.3f}"))
+            label=(f"Critical $T_e$, width = {delta_ins:.4f}, "
+                   f"height = {outputdict['teped_ins']:.0f} eV, "
+                   f"C = {float(wconst):.3f}"))
         plt.title(key)
         plt.xlabel(r'$\Psi_n$')
         plt.ylabel(r'$T_e$ (eV)')
-        plt.legend(loc='center left', bbox_to_anchor=(1.02, 0.5))
+        # plt.legend(loc='center left', bbox_to_anchor=(1.02, 0.5))
+        plt.legend(loc='upper left', bbox_to_anchor=(0.0, -0.15))
         ymax = int(torch.max(outputdict['te_ins']))
         ymax1 = int(torch.max(outputdict['te_pred']))
         ymax = max(ymax, ymax1)
@@ -185,45 +205,15 @@ if __name__ == '__main__':
                 "data",
                 key,
                 f'profile_comparison_wconst{float(wconst):.3f}'
-                f'_stabfrac{float(stability_fraction):.3f}.svg'),
+                f'_stabfrac{float(stability_fraction):.3f}.pdf'),
             bbox_inches='tight')
-        plt.close()
-
-        # xs = np.array(x_vals)
-        # ys = np.array(y_vals.squeeze())
-        xgrid = torch.linspace(2.0, 6.0, 100)
-        ygrid = torch.linspace(0.2, 1.2, 100)
-        # #xgrid = torch.linspace(-1, 1.0,100)
-        # #ygrid =torch.linspace(-1, 1.0, 100)
-        # triang = tri.Triangulation(xs[:,0], xs[:,1])
-        # interpolator = tri.LinearTriInterpolator(triang, ys)
-        Xi, Yi = torch.meshgrid(xgrid, ygrid)
-        # x_in = torch.cat((Xi.reshape(10000,1), Yi.reshape(10000,1)),axis=1)
-        resultdict = {'x': x_vals, 'y': y_vals}
-        fid = open("data/" + key+'/resultdictionary_den.pkl', 'wb')
-        pkl.dump(resultdict, fid)
-        fid.close()
-        gp = SingleTaskGP(
-            train_X=x_vals, train_Y=y_vals.T, input_transform=Normalize(d=2))
-        mll = ExactMarginalLogLikelihood(gp.likelihood, gp)
-        fit_gpytorch_mll(mll)
-        Zi = torch.zeros(100, 100)
-        for ii in range(100):
-            for jj in range(100):
-                Zi[jj, ii] = gp.posterior(
-                    torch.tensor([Xi[ii, jj], Yi[ii, jj]]).unsqueeze(0)).mean
-        plt.figure(1)
-        plt.contourf(
-            xgrid.detach().numpy(), ygrid.detach().numpy(),
-            Zi.detach().numpy(), levels=14, cmap='jet')
-        plt.gca().set_aspect(4.0/1.0)
-        plt.xlabel('Ballooning critical pedestal multiplier')
-        plt.ylabel('Fraction of ideal MHD boundary')
         plt.savefig(
             os.path.join(
                 "data",
                 key,
-                f'contourf_total_abs_err_{-float(torch.max(y_vals)):.1f}eV.svg'))
+                f'profile_comparison_wconst{float(wconst):.3f}'
+                f'_stabfrac{float(stability_fraction):.3f}.png'),
+            bbox_inches='tight')
         plt.close()
 
         # ---- Save all evaluated points -------------------------------------
@@ -268,6 +258,7 @@ if __name__ == '__main__':
 
         # ---- Plot ----------------------------------------------------------
         fig, ax = plt.subplots()
+        plt.title(key)
         cs = ax.contourf(
             xgrid.numpy(), ygrid.numpy(), Zi_clipped.numpy(),
             levels=levels, cmap='jet_r', extend='max')
@@ -276,12 +267,16 @@ if __name__ == '__main__':
 
         # Sampled points, with the best one highlighted
         xs = x_vals.detach().numpy()
-        ax.scatter(xs[:, 0], xs[:, 1], c='k', s=8, label='samples')
+        ax.scatter(
+            xs[:, 0], xs[:, 1],
+            facecolors='none', edgecolors='k', s=20, linewidths=0.8, label='Samples')
         best_idx = int(torch.argmax(y_vals))
         ax.scatter(
             xs[best_idx, 0], xs[best_idx, 1], marker='*', s=150,
-            c='w', edgecolors='k', label='best')
-        ax.legend(loc='upper right')
+            c='w', edgecolors='k', label='Best')
+        # ax.legend(loc='upper right')
+        plt.legend(loc='upper left', bbox_to_anchor=(0.0, -0.15))
+        # plt.legend(loc='center left', bbox_to_anchor=(1.02, 0.5))
 
         ax.set_xlim(xmin, xmax)
         ax.set_ylim(ymin, ymax_b)
@@ -291,7 +286,9 @@ if __name__ == '__main__':
 
         best_val = -y_vals.max().item() / npts
         fig.savefig(
-            os.path.join("data", key, f'contourf_best_fit_den_{best_val:.1f}.svg'),
+            os.path.join("data", key, f'contourf_best_fit_den_{best_val:.1f}.pdf'),
+            bbox_inches='tight')
+        fig.savefig(
+            os.path.join("data", key, f'contourf_best_fit_den_{best_val:.1f}.png'),
             bbox_inches='tight')
         plt.close(fig)
-
