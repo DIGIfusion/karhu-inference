@@ -43,7 +43,7 @@ if __name__ == '__main__':
         stb.append(x[1])
 
     fig, ax = plt.subplots(1, 1, figsize=(6, 4))
-    plt.plot(stb, wcs, 'bo', markersize=6, label="TODO")
+    plt.plot(stb, wcs, 'bo', markersize=6, label="Best fit per JET case")
     plt.ylim(0.03, 0.16)
     plt.xlim(0.75, 1.25)
     plt.plot(1.0, 0.076, 'kx', markersize=12, label="C=0.076, exactly on ideal MHD boundary")
@@ -51,5 +51,6 @@ if __name__ == '__main__':
     plt.grid(True)
     plt.ylabel('Ballooning critical pedestal multiplier')
     plt.xlabel('Fraction of ideal MHD boundary')
-    plt.savefig('wconst_rad.svg')
+    plt.legend(loc='upper center', bbox_to_anchor=(0.5, -0.18))
+    plt.savefig('wconst_rad.svg', bbox_inches='tight')
     plt.close()
