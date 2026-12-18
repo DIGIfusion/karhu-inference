@@ -250,7 +250,7 @@ if  __name__ == '__main__':
         fig, ax = plt.subplots()
         cs = ax.contourf(
             xgrid.numpy(), ygrid.numpy(), Zi_clipped.numpy(),
-            levels=levels, cmap='jet', extend='max')
+            levels=levels, cmap='jet_r', extend='max')
         cbar = fig.colorbar(cs, ax=ax)
         cbar.set_label(r'Mean $|T_{e,target}-T_{e,pred}|$ per point (eV)')
 
@@ -261,6 +261,21 @@ if  __name__ == '__main__':
         ax.scatter(
             xs[best_idx, 0], xs[best_idx, 1], marker='*', s=150,
             c='w', edgecolors='k', label='best')
+        # Sample whose Te ins profile best matches the Te target
+        ins_err = torch.zeros(len(x_vals))
+        for n_s, xs_n in enumerate(x_vals):
+            out_n = run_eped_analysis(
+                casedict, eq_model, karhu_model, eq_scaling_params,
+                wconst=xs_n[0], stability_fraction=xs_n[1],
+                slope_c=torch.tensor(2000), slope_exp1=torch.tensor(1.0),
+                slope_exp2=torch.tensor(1.0), dengrad=2)
+            ins_err[n_s] = torch.sum(
+                torch.abs(out_n['te_target'] - out_n['te_ins']))
+        ins_idx = int(torch.argmin(ins_err))
+        ax.scatter(
+            xs[ins_idx, 0], xs[ins_idx, 1], marker='o', s=120,
+            facecolors='none', edgecolors='k', linewidths=2,
+            label='best Te ins')
         ax.legend(loc='upper right')
 
         ax.set_xlim(xmin, xmax)
