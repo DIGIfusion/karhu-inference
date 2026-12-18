@@ -104,9 +104,7 @@ if  __name__ == '__main__':
                 train_X=x_vals, train_Y=y_vals.T, input_transform=Normalize(d=2))
             mll = ExactMarginalLogLikelihood(gp.likelihood, gp)
             fit_gpytorch_mll(mll)
-            logEI = qLogExpectedImprovement(model=gp, best_f=y_in.max())
-            bounds_norm = torch.stack(
-                [torch.zeros(5), torch.ones(5)]).to(torch.float64)
+            logEI = qLogExpectedImprovement(model=gp,             best_f=y_vals.max())
             candidates, acq_value = optimize_acqf(
                 logEI, bounds=bounds.T, q=2, num_restarts=20, raw_samples=40,)
             for candidate in candidates:
@@ -115,7 +113,7 @@ if  __name__ == '__main__':
                 y_vals = torch.cat((y_vals.T, new_y.unsqueeze(0).unsqueeze(0)))
                 y_vals = y_vals.T
             candidates = torch.rand(3, 2)*(bounds[:, 1] - bounds[:, 0]) + bounds[:, 0]
-            for cadidate in candidates:
+            for candidate in candidates:
                 new_y = optimization_function(candidate)
                 x_vals = torch.cat((x_vals, candidate.unsqueeze(0)))
                 y_vals = torch.cat((y_vals.T, new_y.unsqueeze(0).unsqueeze(0)))
