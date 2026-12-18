@@ -158,12 +158,22 @@ if __name__ == '__main__':
 
         print("Plotting...")
         plt.figure(1)
+        delta_ins = outputdict['delta']/float(stability_fraction)
         plt.plot(x0, outputdict['te_target'], 'k', label="Te target")
-        plt.plot(x0, outputdict['te_pred'], 'r', label="Te predicted")
-        plt.plot(x0, outputdict['te_ins'], 'r--', label="Te ins")
+        plt.plot(
+            x0, outputdict['te_pred'], 'r',
+            label=(f"Te predicted\nwidth = {outputdict['delta']:.4f}\n"
+                   f"height = {outputdict['teped']:.0f} eV\n"
+                   f"multiplier = {float(wconst):.3f}"))
+        plt.plot(
+            x0, outputdict['te_ins'], 'r--',
+            label=(f"Te ins\nwidth = {delta_ins:.4f}\n"
+                   f"height = {outputdict['teped_ins']:.0f} eV\n"
+                   f"multiplier = {float(wconst):.3f}"))
+        plt.title(key)
         plt.xlabel(r'$\Psi_n$')
         plt.ylabel(r'$T_e$ (eV)')
-        plt.legend()
+        plt.legend(loc='center left', bbox_to_anchor=(1.02, 0.5))
         ymax = int(torch.max(outputdict['te_ins']))
         ymax1 = int(torch.max(outputdict['te_pred']))
         ymax = max(ymax, ymax1)
@@ -175,7 +185,8 @@ if __name__ == '__main__':
                 "data",
                 key,
                 f'profile_comparison_wconst{float(wconst):.3f}'
-                f'_stabfrac{float(stability_fraction):.3f}.svg'))
+                f'_stabfrac{float(stability_fraction):.3f}.svg'),
+            bbox_inches='tight')
         plt.close()
 
         # xs = np.array(x_vals)

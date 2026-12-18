@@ -113,7 +113,8 @@ def run_eped_profile(
     if teped < 100:
         return (
             torch.tensor([0]), torch.zeros(len(neprofin)),
-            torch.zeros(len(neprofin)), torch.zeros(len(neprofin))
+            torch.zeros(len(neprofin)), torch.zeros(len(neprofin)),
+            {'delta': delta, 'teped': float(teped), 'teped_ins': 0.0}
         )
 
     # Pedestal temperature used for the linear MHD stability model.
@@ -212,7 +213,9 @@ def run_eped_profile(
     # Peak gamma ready to be returned
     gams = gammap.detach().numpy()
 
-    return gams, neprof, teprof, teprof_ins
+    ped_info = {
+        'delta': delta, 'teped': float(teped), 'teped_ins': float(teped_ins)}
+    return gams, neprof, teprof, teprof_ins, ped_info
 
 
 def _gmax_from_eq_outputs(
@@ -292,7 +295,7 @@ def run_eped_analysis(
         delta += 0.0005
         # Pedestal density - location at 1.0 - pedestal width
         neped = netarget[0]
-        gam, neprof1, teprof1, teins1 = run_eped_profile(
+        gam, neprof1, teprof1, teins1, ped_info = run_eped_profile(
             x0, eq_model, karhu_model, scaling_params, neped=neped, b_mag=bt,
             ip=ip, tria=tria, beta_N=beta_N,
             shift=shift, wconst=wconst, delta=delta, zeff=zeff,
@@ -304,5 +307,7 @@ def run_eped_analysis(
         )
     outputdict = {
         'ne_target': netarget, 'te_target': tetarget,
-        'ne_pred': neprof1, 'te_pred': teprof1, 'te_ins': teins1, 'gamma': gam}
+        'ne_pred': neprof1, 'te_pred': teprof1, 'te_ins': teins1, 'gamma': gam,
+        'delta': ped_info['delta'], 'teped': ped_info['teped'],
+        'teped_ins': ped_info['teped_ins']}
     return outputdict
