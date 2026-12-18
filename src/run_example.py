@@ -233,18 +233,22 @@ if  __name__ == '__main__':
 
         # Clip the color range to the best 90% of observed values so outliers
         # don't compress the detail near the optimum.
-        vmin = float(torch.quantile(y_vals.flatten(), 0.1))
-        vmax = float(max(Zi.max(), y_vals.max()))
-        levels = torch.linspace(vmin, vmax, 15).numpy()
-        Zi_clipped = Zi.clamp(min=vmin)
+        # Plot the mean absolute Te error per point (eV), colorbar from 0
+        npts = outputdict['te_target'].numel()
+        Zi = -Zi / npts
+        err_obs = -y_vals.flatten() / npts
+        vmax = float(torch.quantile(err_obs, 0.9))
+        vmax = max(vmax, 1e-6)
+        levels = torch.linspace(0.0, vmax, 15).numpy()
+        Zi_clipped = Zi.clamp(min=0.0, max=vmax)
 
         # ---- Plot ----------------------------------------------------------
         fig, ax = plt.subplots()
         cs = ax.contourf(
             xgrid.numpy(), ygrid.numpy(), Zi_clipped.numpy(),
-            levels=levels, cmap='jet', extend='min')
+            levels=levels, cmap='jet', extend='max')
         cbar = fig.colorbar(cs, ax=ax)
-        cbar.set_label(r'$-\sum|T_{e,target}-T_{e,pred}|$')
+        cbar.set_label(r'Mean $|T_{e,target}-T_{e,pred}|$ per point (eV)')
 
         # Sampled points, with the best one highlighted
         xs = x_vals.detach().numpy()
@@ -261,7 +265,7 @@ if  __name__ == '__main__':
         ax.set_xlabel('Ballooning critical pedestal multiplier')
         ax.set_ylabel('Fraction of ideal MHD boundary')
 
-        best_val = y_vals.max().item()
+        best_val = -y_vals.max().item() / npts
         fig.savefig(
             os.path.join(key, f'contourf_best_fit_den_{best_val:.1f}.svg'),
             bbox_inches='tight')
