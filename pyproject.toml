@@ -14,6 +14,7 @@ dependencies = [
     "scipy",
     "torch",
     "urllib3",
+    "botorch"
 ]
 authors = [ {name="Aaro Järvinen", email="aaro.jarvinen@vtt.fi"}]
 
