@@ -3,47 +3,10 @@ from karhu_training.models import GMaxPredictor, eqPredictor, setup_dataset_eq
 import matplotlib.pyplot as plt
 from eped_tools import run_eped_profile, run_eped_analysis
 import pickle as pkl
-# from botorch.models import SingleTaskGP
-# from botorch.models.transforms import Normalize
-# from botorch.fit import fit_gpytorch_mll
-# from gpytorch.mlls import ExactMarginalLogLikelihood
-# from botorch.acquisition import qLogExpectedImprovement
-# from botorch.optim import optimize_acqf
-# from multiprocessing import Pool
-# import tqdm
-# import scienceplots
 
 
 if  __name__ == '__main__':
     experimental_data = '/dataset/project_2020669/JET_pdb/utils/lorenzo_fits.pkl'
-    # path_for_best_karhu = '/scratch/project_462001429/KARHU/karhu-training/models/model_KARHU_feedforward_best/model.pt'
-    # path_for_best_eq_model = '/scratch/project_462001429/KARHU/karhu-training/models/model_equilibrium_model_trained_with_best_karhu/model.pt'
-    # dataset_path = '/scratch/project_462001429/KARHU/training_db_grid3/'
-    # eq_model_config = {
-    #     "conv_input_sizes": (64, 64, 64, 128),
-    #     "scalar_inputs": 5,
-    #     "conv_kernel_sizes": (7, 5, 3),
-    #     "out_channels": 16,
-    #     "pool_kernel_size": 2,
-    #     "fc_hidden_dims": 128,
-    #     "conv_dropout": 0.0,
-    #     "fc_dropout": 0.0,
-    # }
-    # karhu_config = {
-    #     "conv_input_sizes": (64, 64, 64, 128),
-    #     "scalar_inputs": 3,
-    #     "conv_kernel_sizes": (7, 5, 3),
-    #     "out_channels": 32,
-    #     "pool_kernel_size": 2,
-    #     "fc_hidden_dims": (256, 128),
-    #     "conv_dropout": 0.0,
-    #     "fc_dropout": 0.0,
-    # }
-    # eq_model = eqPredictor(eq_model_config)
-    # eq_model.load_state_dict(torch.load(path_for_best_eq_model))
-    # karhu_model = GMaxPredictor(karhu_config)
-    # karhu_model.load_state_dict(torch.load(path_for_best_karhu))
-    # dataset, data_config = setup_dataset_eq(dir_path=dataset_path, multiple=True)
     
     x0 = torch.linspace(0.9, 1.0, 64)  
     fid1 = open(experimental_data, 'rb')
@@ -51,7 +14,6 @@ if  __name__ == '__main__':
     bounds = torch.tensor([[0.04, 0.15], [0.5, 1.5], [0.0, 20.0], [0.0, 4.0], [0.0, 4.0]])
     
     ninitial = 20
-    # plt.style.use(['science', 'no-latex'])
     for key in ['96922_T006']:
         casedict = data1[key]
         fig, ax = plt.subplots(2, 1, sharex=True, figsize=(10, 10))
